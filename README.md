@@ -1,23 +1,26 @@
 # Antigravity Audit-Core
 
-Global agent ruleset (`AGENTS.md`) and engineering workbench skill (`eng-studio`) for Antigravity.
+Global agent ruleset (`AGENTS.md`, modular by OS) and engineering workbench skill (`eng-studio`) for Antigravity.
 
 ## Contents
 
-- [`AGENTS.md`](./AGENTS.md): Global ruleset (**Audit-Core & Technical Director**) enforcing epistemic frame routing, first-principles validation, confidence scoring (`[CS: X%]`), tone firewall between chat and formal deliverables, and token-frugal Linux VM execution.
+- [`agents/base.md`](./agents/base.md): Shared core ruleset (Sections 0–5: **Audit-Core & Technical Director**) enforcing epistemic frame routing, first-principles validation, confidence scoring (`[CS: X%]`), and tone firewall between chat and formal deliverables.
+- [`agents/section6.linux.md`](./agents/section6.linux.md): Section 6 execution protocol for **Linux / macOS / Antigravity Cloud VM** (`uv`, `tectonic`, `ngspice`, `rg`, clean Git PR branches).
+- [`agents/section6.windows.md`](./agents/section6.windows.md): Section 6 execution protocol for **Windows local hosts** (worktree isolation, `eza`, `pyright`, `fd`, `ast-grep`, `latexmk`/MiKTeX, `LTspice`).
 - [`skills/eng-studio/`](./skills/eng-studio/): Multi-domain engineering workbench skill (`SKILL.md`, `references/cli_recipes.md`, `templates/report.tex`) enforcing Single-Script Truth via `uv`/Python, `state.md` persistence, parallel visual figure auditing, and `tectonic` LaTeX compilation.
-- [`INSTALL.md`](./INSTALL.md): Global installation instructions targeting `~/.gemini/` (explicitly preventing local `.antigravity/` VM-only installs).
+- [`INSTALL.md`](./INSTALL.md): OS-branched global installation instructions targeting `~/.gemini/` (explicitly preventing local `.antigravity/` VM-only installs).
 
 ## Quick Install
 
-See [`INSTALL.md`](./INSTALL.md) for full instructions (Linux, macOS, Windows, and agent-assisted installs).
+See [`INSTALL.md`](./INSTALL.md) for Windows PowerShell and agent-assisted install instructions.
 
+**Linux / macOS / Antigravity Cloud VM:**
 ```bash
 TMP_DIR="$(mktemp -d)" && \
 git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git "$TMP_DIR" && \
 mkdir -p "$HOME/.gemini/skills" && \
 if [ -f "$HOME/.gemini/AGENTS.md" ]; then cp "$HOME/.gemini/AGENTS.md" "$HOME/.gemini/AGENTS.md.bak.$(date +%Y%m%d%H%M%S)"; fi && \
-cp "$TMP_DIR/AGENTS.md" "$HOME/.gemini/AGENTS.md" && \
+cat "$TMP_DIR/agents/base.md" "$TMP_DIR/agents/section6.linux.md" > "$HOME/.gemini/AGENTS.md" && \
 rm -rf "$HOME/.gemini/skills/eng-studio" && \
 cp -r "$TMP_DIR/skills/eng-studio" "$HOME/.gemini/skills/eng-studio" && \
 rm -rf "$TMP_DIR"

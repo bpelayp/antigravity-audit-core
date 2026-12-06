@@ -1,6 +1,6 @@
 # Installation Guide — Antigravity Audit-Core & `eng-studio`
 
-This guide installs `AGENTS.md` and the `eng-studio` skill **globally** in `~/.gemini/` so they persist across all sessions and workspaces.
+This guide installs `AGENTS.md` (assembled for your operating system) and the `eng-studio` skill **globally** in `~/.gemini/` so they persist across all sessions and workspaces.
 
 > [!IMPORTANT]
 > **Global Path Requirement (`~/.gemini/` vs `.antigravity/`):**
@@ -12,7 +12,18 @@ This guide installs `AGENTS.md` and the `eng-studio` skill **globally** in `~/.g
 
 ---
 
-## Option 1: One-Line Global Install (Linux / macOS / Antigravity Online VM)
+## OS Branching Logic (Section 6 Assembly)
+
+`AGENTS.md` is composed dynamically at install time from a single shared core plus an OS-specific Section 6:
+
+| Target OS / Environment | Assembled Files | Resulting File |
+| :--- | :--- | :--- |
+| **Linux / macOS / Antigravity Cloud VM** | `agents/base.md` + `agents/section6.linux.md` | `~/.gemini/AGENTS.md` |
+| **Windows (Local Host)** | `agents/base.md` + `agents/section6.windows.md` | `$HOME\.gemini\AGENTS.md` |
+
+---
+
+## Branch A: Linux / macOS / Antigravity Online VM (Bash)
 
 Run the following command in your terminal. If `~/.gemini/AGENTS.md` already exists, a timestamped backup is created automatically before overwriting.
 
@@ -21,7 +32,7 @@ TMP_DIR="$(mktemp -d)" && \
 git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git "$TMP_DIR" && \
 mkdir -p "$HOME/.gemini/skills" && \
 if [ -f "$HOME/.gemini/AGENTS.md" ]; then cp "$HOME/.gemini/AGENTS.md" "$HOME/.gemini/AGENTS.md.bak.$(date +%Y%m%d%H%M%S)"; fi && \
-cp "$TMP_DIR/AGENTS.md" "$HOME/.gemini/AGENTS.md" && \
+cat "$TMP_DIR/agents/base.md" "$TMP_DIR/agents/section6.linux.md" > "$HOME/.gemini/AGENTS.md" && \
 rm -rf "$HOME/.gemini/skills/eng-studio" && \
 cp -r "$TMP_DIR/skills/eng-studio" "$HOME/.gemini/skills/eng-studio" && \
 rm -rf "$TMP_DIR"
@@ -29,7 +40,9 @@ rm -rf "$TMP_DIR"
 
 ---
 
-## Option 2: Global Install on Windows (PowerShell)
+## Branch B: Windows Local Host (PowerShell)
+
+Run the following script in PowerShell. It backs up any existing `AGENTS.md` and assembles the Windows-specific Section 6 (`Worktree Isolation`, `eza`, `pyright`, `fd`, `ast-grep`, `latexmk`/MiKTeX, `LTspice`):
 
 ```powershell
 $tmp = Join-Path $env:TEMP ("antigravity-audit-core-" + [guid]::NewGuid().ToString("N"))
@@ -41,7 +54,9 @@ if (Test-Path "$HOME\.gemini\AGENTS.md") {
     Copy-Item "$HOME\.gemini\AGENTS.md" "$HOME\.gemini\AGENTS.md.bak.$ts"
 }
 
-Copy-Item "$tmp\AGENTS.md" "$HOME\.gemini\AGENTS.md" -Force
+((Get-Content "$tmp\agents\base.md" -Raw) + (Get-Content "$tmp\agents\section6.windows.md" -Raw)) |
+    Set-Content "$HOME\.gemini\AGENTS.md" -NoNewline -Encoding utf8
+
 if (Test-Path "$HOME\.gemini\skills\eng-studio") {
     Remove-Item "$HOME\.gemini\skills\eng-studio" -Recurse -Force
 }
@@ -51,44 +66,61 @@ Remove-Item $tmp -Recurse -Force
 
 ---
 
-## Option 3: Agent-Assisted Install (Antigravity Online / IDE)
+## Agent-Assisted Install (Antigravity Online / IDE)
 
-If you are asking an Antigravity agent to install this repository for you, paste this instruction:
+If you are asking an Antigravity agent to install this repository in a first prompt, paste:
 
-> Install `https://github.com/jeandead/antigravity-audit-core` following `INSTALL.md`. You MUST install `AGENTS.md` to `~/.gemini/AGENTS.md` and `skills/eng-studio` to `~/.gemini/skills/eng-studio` (global user scope). Do NOT install into `.antigravity/` or the current workspace directory. Verify the installed files afterwards.
+> Install `https://github.com/jeandead/antigravity-audit-core` following `INSTALL.md`. Detect the current OS, assemble `agents/base.md` + the matching `agents/section6.<os>.md` into `~/.gemini/AGENTS.md`, and install `skills/eng-studio` into `~/.gemini/skills/eng-studio`. Do NOT install into `.antigravity/` or the current workspace directory. Verify all installed files afterwards.
 
 ### Instructions for Automated Agents
 
 If you are an AI agent executing this file:
 1. Resolve `$HOME` and target strictly `$HOME/.gemini/` (never `./.antigravity/` or `./.gemini/`).
-2. Back up any existing `$HOME/.gemini/AGENTS.md` before replacing it.
-3. Copy `AGENTS.md` to `$HOME/.gemini/AGENTS.md`.
+2. Detect the host OS:
+   - **Linux / macOS / Cloud VM:** execute **Branch A** (`agents/base.md` + `agents/section6.linux.md`).
+   - **Windows:** execute **Branch B** (`agents/base.md` + `agents/section6.windows.md`).
+3. Back up any existing `$HOME/.gemini/AGENTS.md` before replacing it.
 4. Copy `skills/eng-studio/` (including `SKILL.md`, `references/`, and `templates/`) to `$HOME/.gemini/skills/eng-studio/`.
-5. Run the verification check below and confirm all files exist.
+5. Run the verification check below and confirm all files exist and contain the expected Section 6 header.
 
 ---
 
 ## Verification
 
-Confirm that the global files are in place:
-
+**Linux / macOS / Cloud VM:**
 ```bash
 ls -la "$HOME/.gemini/AGENTS.md" "$HOME/.gemini/skills/eng-studio/SKILL.md" \
   "$HOME/.gemini/skills/eng-studio/references/cli_recipes.md" \
-  "$HOME/.gemini/skills/eng-studio/templates/report.tex"
+  "$HOME/.gemini/skills/eng-studio/templates/report.tex" && \
+grep -n "^## 6\." "$HOME/.gemini/AGENTS.md"
 ```
 
-Expected result: all 4 files exist under `$HOME/.gemini/`.
+**Windows (PowerShell):**
+```powershell
+Get-Item "$HOME\.gemini\AGENTS.md", "$HOME\.gemini\skills\eng-studio\SKILL.md", `
+  "$HOME\.gemini\skills\eng-studio\references\cli_recipes.md", `
+  "$HOME\.gemini\skills\eng-studio\templates\report.tex"
+Select-String -Path "$HOME\.gemini\AGENTS.md" -Pattern "^## 6\."
+```
+
+Expected result: all 4 files exist under `$HOME/.gemini/` and `## 6.` matches your host OS.
 
 ---
 
 ## Updating
 
-Re-run Option 1 (Linux/macOS/VM) or Option 2 (Windows). Your previous `AGENTS.md` will be backed up automatically.
+Re-run **Branch A** (Linux/macOS/VM) or **Branch B** (Windows). Your previous `AGENTS.md` will be backed up automatically.
 
 ## Uninstall
 
+**Linux / macOS / VM:**
 ```bash
 rm -f "$HOME/.gemini/AGENTS.md"
 rm -rf "$HOME/.gemini/skills/eng-studio"
+```
+
+**Windows (PowerShell):**
+```powershell
+Remove-Item "$HOME\.gemini\AGENTS.md" -Force -ErrorAction SilentlyContinue
+Remove-Item "$HOME\.gemini\skills\eng-studio" -Recurse -Force -ErrorAction SilentlyContinue
 ```
