@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper]{article}
+
+% Native UTF-8 & OpenType Latin Modern for Tectonic (XeTeX engine)
+\usepackage{fontspec}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.2cm, headheight=14pt]{geometry}
+
+% Math, tables, graphics, layout
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% Palette & typography
+\definecolor{engnavy}{HTML}{1B365D}
+\definecolor{enggray}{HTML}{4A5568}
+
+\titleformat{\section}{\large\bfseries\color{engnavy}}{\thesection}{0.8em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{engnavy}}{\thesubsection}{0.6em}{}
+
+% Header / Footer
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{enggray} SHORT\_DOC\_TITLE}
+\rhead{\small\color{enggray} SUBSYSTEM\_OR\_SPEC}
+\cfoot{\small\color{enggray} Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Relative path to audited figures (use forward slashes)
+\graphicspath{{./figuras/}}
+
+\begin{document}
+
+% --- Compact Technical Title Block ---
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\scshape\large DOMAIN\_AREA \par}
+    \vspace{0.3cm}
+    {\scshape\normalsize\color{enggray} DOCUMENT\_TYPE \par}
+    \vspace{1.2cm}
+    \rule{\linewidth}{1.2pt}\\[0.5cm]
+    {\LARGE\bfseries\color{engnavy} MAIN\_TITLE \par}
+    \vspace{0.4cm}
+    {\large SUBTITLE\_OR\_SCOPE \par}
+    \vspace{0.4cm}
+    \rule{\linewidth}{1.2pt}
+    \vspace{1.5cm}
+
+    {\normalsize
+    Parámetros de diseño: KEY\_PARAMETERS\\[0.2cm]
+    Condición de operación: OPERATING\_CONDITIONS\\[0.2cm]
+    Script de cálculo y planos: \texttt{calc\_and\_plot.py}
+    \par}
+
+    \vfill
+    {\normalsize LOCATION\_OR\_ORG \\ \the\year \par}
+\end{titlepage}
+
+\section{Introducción y Alcance}
+% Contexto operativo, problema físico y objetivos concretos.
+
+\section{Modelo, Cálculos y Especificaciones}
+% Ecuaciones clave y tabla resumen generada con paridad 1:1 desde calc_and_plot.py.
+
+\begin{table}[H]
+\centering
+\caption{Resumen de parámetros y métricas verificadas.}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Parámetro / Condición & Valor & Unidad / Criterio \\
+\midrule
+Ejemplo 1 & 0.0 & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Planos, Diagramas y Ejecución}
+% Incluir figuras auditadas a 300 DPI.
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.92\linewidth]{fig_01.png}
+%     \caption{Descripción técnica concisa.}
+%     \label{fig:01}
+% \end{figure}
+
+\section{Conclusiones}
+% Hallazgos cuantitativos y decisiones operativas clave.
+
+\end{document}
