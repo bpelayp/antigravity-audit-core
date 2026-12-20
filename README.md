@@ -8,8 +8,7 @@ Global agent ruleset (`AGENTS.md`, modular by OS) and engineering workbench skil
 - [`agents/section6.linux.md`](./agents/section6.linux.md): Section 6 execution protocol for **Linux / macOS / Antigravity Cloud VM** (`uv`, `tectonic`, `ngspice`, `rg`, clean Git PR branches).
 - [`agents/section6.windows.md`](./agents/section6.windows.md): Section 6 execution protocol for **Windows local hosts** (worktree isolation, `eza`, `pyright`, `fd`, `ast-grep`, `latexmk`/MiKTeX, `LTspice`).
 - [`skills/eng-studio/`](./skills/eng-studio/): Multi-domain engineering workbench skill (`SKILL.md`, `references/cli_recipes.md`, `templates/report.tex`) enforcing Single-Script Truth via `uv`/Python, `state.md` persistence, parallel visual figure auditing, and `tectonic` LaTeX compilation.
-- [`skills/optional/agy-delegate/`](./skills/optional/agy-delegate/): **Opt-in** headless delegation add-on (`SKILL.md` + `eng-studio.addon.md`) to offload closed-contract leaf tasks (Level 3 LaTeX assembly/compilation, monolith modularization, unit tests, ETL) to `agy -p` with a personal Gemini API key while keeping the primary agent as architect and visual auditor. Not installed by default; see [`INSTALL.md`](./INSTALL.md).
-- [`INSTALL.md`](./INSTALL.md): OS-branched global installation instructions with auto-detection of `~/.gemini/config/` (Antigravity Desktop) vs `~/.gemini/` (Cloud VM / legacy), clean UTF-8 PowerShell assembly, and opt-in add-on wiring.
+- [`INSTALL.md`](./INSTALL.md): OS-branched global installation instructions with auto-detection of `~/.gemini/config/` (Antigravity Desktop) vs `~/.gemini/` (Cloud VM / legacy) and clean UTF-8 PowerShell assembly.
 
 ## Quick Install
 
