@@ -1,6 +1,6 @@
 # Antigravity Audit-Core
 
-Global agent ruleset (`AGENTS.md`, modular by OS) and engineering workbench skill (`eng-studio`) for Antigravity.
+Global agent ruleset (`AGENTS.md`, modular by OS) and engineering/STEM skills (`eng-studio`, `stem-reel`) for Antigravity.
 
 ## Contents
 
@@ -8,6 +8,7 @@ Global agent ruleset (`AGENTS.md`, modular by OS) and engineering workbench skil
 - [`agents/section6.linux.md`](./agents/section6.linux.md): Section 6 execution protocol for **Linux / macOS / Antigravity Cloud VM** (`uv`, `tectonic`, `ngspice`, `rg`, clean Git PR branches).
 - [`agents/section6.windows.md`](./agents/section6.windows.md): Section 6 execution protocol for **Windows local hosts** (worktree isolation, `eza`, `pyright`, `fd`, `ast-grep`, `latexmk`/MiKTeX, `LTspice`).
 - [`skills/eng-studio/`](./skills/eng-studio/): Multi-domain engineering workbench skill (`SKILL.md`, `references/cli_recipes.md`, `templates/report.tex`) enforcing Single-Script Truth via `uv`/Python, `state.md` persistence, parallel visual figure auditing, and `tectonic` LaTeX compilation.
+- [`skills/stem-reel/`](./skills/stem-reel/): Domain-agnostic STEM problem-reel PDF generator built on `eng-studio` (`SKILL.md`, `references/language_contract.md`, `references/reel_plot_spec.md`, `templates/reel.tex`) for reconstructive pattern recognition, pixel-locked Cue/Reveal frames, Spanglish technical register, and targeted gap-patch micro-reels.
 - [`INSTALL.md`](./INSTALL.md): OS-branched global installation instructions targeting canonical Antigravity paths (`~/.gemini/AGENTS.md` across all surfaces; `~/.gemini/config/skills/` on Desktop/CLI/IDE vs `~/.gemini/skills/` on Remote VMs) with duplicate-rule cleanup and clean UTF-8 PowerShell assembly.
 
 ## Quick Install
@@ -39,7 +40,10 @@ See [`INSTALL.md`](./INSTALL.md) for Windows PowerShell and agent-assisted insta
   fi
 
   cat "$TMP_DIR/agents/base.md" "$TMP_DIR/agents/section6.linux.md" > "$HOME/.gemini/AGENTS.md"
-  rm -rf "$SKILLS_DIR/eng-studio"
-  cp -r "$TMP_DIR/skills/eng-studio" "$SKILLS_DIR/eng-studio"
+  for skill in "$TMP_DIR"/skills/*; do
+    name="$(basename "$skill")"
+    rm -rf "$SKILLS_DIR/$name"
+    cp -r "$skill" "$SKILLS_DIR/$name"
+  done
 )
 ```
