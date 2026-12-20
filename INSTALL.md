@@ -3,72 +3,102 @@
 This guide installs `AGENTS.md` (assembled for your operating system) and the `eng-studio` skill **globally** so they persist across all sessions and workspaces.
 
 > [!IMPORTANT]
-> **Global Path Requirement (`~/.gemini/config/` vs `~/.gemini/` vs `.antigravity/`):**
-> Antigravity Desktop (v2 migrated global config) discovers global rules and skills in **`~/.gemini/config/`**, while Antigravity Online VMs and legacy setups use **`~/.gemini/`**:
-> - `<AGY_ROOT>/AGENTS.md`
-> - `<AGY_ROOT>/skills/eng-studio/`
+> **Canonical Global Paths (Antigravity App / CLI / IDE / Remote Agents):**
+> - **Global Rule (`AGENTS.md`):** Always install to **`~/.gemini/AGENTS.md`** (`$HOME\.gemini\AGENTS.md` on Windows). This is the only standalone global rule path loaded uniformly across **Antigravity App, CLI, IDE/Extensions, and Remote Agents**. Because Antigravity merges rules cumulatively, any legacy `~/.gemini/config/AGENTS.md` is moved to a `.bak` backup to avoid duplicate rule injection.
+> - **Global Skill (`eng-studio/`):**
+>   - **Local workstation (Windows / macOS / Linux — App, CLI, IDE):** **`~/.gemini/config/skills/eng-studio/`** (created automatically if missing; Antigravity App and IDE do **not** read `~/.gemini/skills/`).
+>   - **Antigravity Online (Remote Agent VM):** **`~/.gemini/skills/eng-studio/`** (synced in persistent `~/.gemini/`, or uploaded via `Plugins > Skills > +` / `save_skill`).
 >
-> All scripts below auto-detect `<AGY_ROOT>`: if `~/.gemini/config` exists, they target **`~/.gemini/config`**; otherwise they fall back to **`~/.gemini`**.
->
-> **Do NOT install into `./.antigravity/` or a workspace-local directory.** Placing global rules or skills inside `.antigravity/` scopes them locally to a single VM/workspace instead of making them globally available across sessions.
+> **Do NOT install into `./.agents/`, `./.antigravity/`, or a workspace-local directory** when performing a global install.
 
 ---
 
-## OS Branching Logic (Section 6 Assembly)
+## OS & Surface Mapping (Section 6 Assembly)
 
 `AGENTS.md` is composed dynamically at install time from a single shared core plus an OS-specific Section 6:
 
-| Target OS / Environment | Assembled Files | Resulting File |
-| :--- | :--- | :--- |
-| **Linux / macOS / Antigravity Cloud VM** | `agents/base.md` + `agents/section6.linux.md` | `$AGY_ROOT/AGENTS.md` (`~/.gemini/config/` if present, else `~/.gemini/`) |
-| **Windows (Local Host)** | `agents/base.md` + `agents/section6.windows.md` | `$agyRoot\AGENTS.md` (`$HOME\.gemini\config\` if present, else `$HOME\.gemini\`) |
+| Target OS / Environment | Assembled Files | Rule Destination | Skill Destination |
+| :--- | :--- | :--- | :--- |
+| **Linux / macOS (Local Workstation)** | `agents/base.md` + `agents/section6.linux.md` | `~/.gemini/AGENTS.md` | `~/.gemini/config/skills/eng-studio/` |
+| **Antigravity Online (Remote VM)** | `agents/base.md` + `agents/section6.linux.md` | `~/.gemini/AGENTS.md` | `~/.gemini/skills/eng-studio/` |
+| **Windows (Local Workstation)** | `agents/base.md` + `agents/section6.windows.md` | `$HOME\.gemini\AGENTS.md` | `$HOME\.gemini\config\skills\eng-studio\` |
 
 ---
 
-## Branch A: Linux / macOS / Antigravity Online VM (Bash)
+## Branch A: Linux / macOS / Antigravity Online VM (Bash / Zsh)
 
-Run the following command in your terminal. It auto-detects `$AGY_ROOT` (`~/.gemini/config` if present, otherwise `~/.gemini`) and backs up any existing `AGENTS.md` with a timestamp before overwriting.
+Run the following command in your terminal. It runs inside an isolated subshell, detects Remote VM vs. local workstation automatically, backs up any existing `AGENTS.md` (and moves any duplicate `~/.gemini/config/AGENTS.md` to `.bak`), and cleans up temporary files on exit.
 
 ```bash
-AGY_ROOT="$HOME/.gemini" && \
-if [ -d "$HOME/.gemini/config" ]; then AGY_ROOT="$HOME/.gemini/config"; fi && \
-TMP_DIR="$(mktemp -d)" && \
-git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git "$TMP_DIR" && \
-mkdir -p "$AGY_ROOT/skills" && \
-if [ -f "$AGY_ROOT/AGENTS.md" ]; then cp "$AGY_ROOT/AGENTS.md" "$AGY_ROOT/AGENTS.md.bak.$(date +%Y%m%d%H%M%S)"; fi && \
-cat "$TMP_DIR/agents/base.md" "$TMP_DIR/agents/section6.linux.md" > "$AGY_ROOT/AGENTS.md" && \
-rm -rf "$AGY_ROOT/skills/eng-studio" && \
-cp -r "$TMP_DIR/skills/eng-studio" "$AGY_ROOT/skills/eng-studio" && \
-rm -rf "$TMP_DIR"
+(
+  set -euo pipefail
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  TS="$(date +%Y%m%d%H%M%S)"
+
+  if [ -d /opt/antigravity ] || [ -f "$HOME/.gemini/.skills-sync-manifest.json" ]; then
+    SKILLS_DIR="$HOME/.gemini/skills"
+  else
+    SKILLS_DIR="$HOME/.gemini/config/skills"
+  fi
+
+  git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git "$TMP_DIR"
+  mkdir -p "$HOME/.gemini" "$SKILLS_DIR"
+
+  if [ -f "$HOME/.gemini/AGENTS.md" ]; then
+    cp "$HOME/.gemini/AGENTS.md" "$HOME/.gemini/AGENTS.md.bak.$TS"
+  fi
+  if [ -f "$HOME/.gemini/config/AGENTS.md" ]; then
+    mv "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/AGENTS.md.bak.$TS"
+  fi
+
+  cat "$TMP_DIR/agents/base.md" "$TMP_DIR/agents/section6.linux.md" > "$HOME/.gemini/AGENTS.md"
+  rm -rf "$SKILLS_DIR/eng-studio"
+  cp -r "$TMP_DIR/skills/eng-studio" "$SKILLS_DIR/eng-studio"
+)
 ```
 
 ---
 
 ## Branch B: Windows Local Host (PowerShell)
 
-Run the following script in PowerShell (compatible with both Windows PowerShell 5.1 and PowerShell 7+). It auto-detects `$agyRoot` (`$HOME\.gemini\config` if present, otherwise `$HOME\.gemini`), backs up any existing `AGENTS.md`, and assembles the Windows-specific Section 6 (`Worktree Isolation`, `eza`, `pyright`, `fd`, `ast-grep`, `latexmk`/MiKTeX, `LTspice`) in clean UTF-8 without BOM (avoiding PowerShell 5.1 ANSI mojibake):
+Run the following script in PowerShell (compatible with both Windows PowerShell 5.1 and PowerShell 7+). It installs `AGENTS.md` into `$HOME\.gemini\AGENTS.md` in clean UTF-8 without BOM (avoiding PowerShell 5.1 ANSI mojibake), moves any duplicate `$HOME\.gemini\config\AGENTS.md` to `.bak`, and installs `eng-studio` into `$HOME\.gemini\config\skills\eng-studio`:
 
 ```powershell
-$agyRoot = if (Test-Path "$HOME\.gemini\config") { "$HOME\.gemini\config" } else { "$HOME\.gemini" }
+$ErrorActionPreference = "Stop"
 $tmp = Join-Path $env:TEMP ("antigravity-audit-core-" + [guid]::NewGuid().ToString("N"))
-git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git $tmp
-New-Item -ItemType Directory -Force -Path "$agyRoot\skills" | Out-Null
+$ts = Get-Date -Format "yyyyMMddHHmmss"
+$rulesPath = "$HOME\.gemini\AGENTS.md"
+$legacyRulesPath = "$HOME\.gemini\config\AGENTS.md"
+$skillsDir = "$HOME\.gemini\config\skills"
 
-if (Test-Path "$agyRoot\AGENTS.md") {
-    $ts = Get-Date -Format "yyyyMMddHHmmss"
-    Copy-Item "$agyRoot\AGENTS.md" "$agyRoot\AGENTS.md.bak.$ts"
+try {
+    git clone --depth 1 https://github.com/jeandead/antigravity-audit-core.git $tmp
+    if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE" }
+
+    New-Item -ItemType Directory -Force -Path "$HOME\.gemini", $skillsDir | Out-Null
+
+    if (Test-Path $rulesPath) {
+        Copy-Item $rulesPath "$rulesPath.bak.$ts"
+    }
+    if (Test-Path $legacyRulesPath) {
+        Move-Item $legacyRulesPath "$legacyRulesPath.bak.$ts"
+    }
+
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $assembled = ([System.IO.File]::ReadAllText("$tmp\agents\base.md", $utf8NoBom) -replace "`r`n", "`n") +
+                 ([System.IO.File]::ReadAllText("$tmp\agents\section6.windows.md", $utf8NoBom) -replace "`r`n", "`n")
+    [System.IO.File]::WriteAllText($rulesPath, $assembled, $utf8NoBom)
+
+    if (Test-Path "$skillsDir\eng-studio") {
+        Remove-Item "$skillsDir\eng-studio" -Recurse -Force
+    }
+    Copy-Item "$tmp\skills\eng-studio" "$skillsDir\eng-studio" -Recurse -Force
+} finally {
+    if (Test-Path $tmp) {
+        Remove-Item $tmp -Recurse -Force
+    }
 }
-
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$assembled = ([System.IO.File]::ReadAllText("$tmp\agents\base.md", $utf8NoBom) -replace "`r`n", "`n") +
-             ([System.IO.File]::ReadAllText("$tmp\agents\section6.windows.md", $utf8NoBom) -replace "`r`n", "`n")
-[System.IO.File]::WriteAllText("$agyRoot\AGENTS.md", $assembled, $utf8NoBom)
-
-if (Test-Path "$agyRoot\skills\eng-studio") {
-    Remove-Item "$agyRoot\skills\eng-studio" -Recurse -Force
-}
-Copy-Item "$tmp\skills\eng-studio" "$agyRoot\skills\eng-studio" -Recurse -Force
-Remove-Item $tmp -Recurse -Force
 ```
 
 ---
@@ -77,18 +107,20 @@ Remove-Item $tmp -Recurse -Force
 
 If you are asking an Antigravity agent to install this repository in a first prompt, paste:
 
-> Install `https://github.com/jeandead/antigravity-audit-core` following `INSTALL.md`. Detect the current OS and global config root (`~/.gemini/config/` if it exists, otherwise `~/.gemini/`), assemble `agents/base.md` + the matching `agents/section6.<os>.md` into `<AGY_ROOT>/AGENTS.md` (clean UTF-8 without BOM), and install `skills/eng-studio` into `<AGY_ROOT>/skills/eng-studio`. Do NOT install into `.antigravity/` or the current workspace directory. Verify all installed files afterwards.
+> Install `https://github.com/jeandead/antigravity-audit-core` following `INSTALL.md`. Detect the current OS and environment (Remote VM vs. local workstation), assemble `agents/base.md` + the matching `agents/section6.<os>.md` into `~/.gemini/AGENTS.md` (clean UTF-8 without BOM, moving any duplicate `~/.gemini/config/AGENTS.md` to a backup), and install `skills/eng-studio` into `~/.gemini/skills/eng-studio` (Remote VM) or `~/.gemini/config/skills/eng-studio` (local workstation). Do NOT install into `./.agents/`, `./.antigravity/`, or the current workspace directory. Verify all installed files afterwards.
 
 ### Instructions for Automated Agents
 
 If you are an AI agent executing this file:
-1. Resolve `$HOME` and detect the global root: use `$HOME/.gemini/config` if it exists (Antigravity Desktop default), otherwise fall back to `$HOME/.gemini` (Cloud VM / legacy). Never install into `./.antigravity/` or `./.gemini/`.
-2. Detect the host OS:
+1. Target **`$HOME/.gemini/AGENTS.md`** for the global rule on all platforms. If `$HOME/.gemini/config/AGENTS.md` exists, back it up and move it aside so Antigravity does not load duplicate rules cumulatively.
+2. Target the global skill directory by surface:
+   - **Antigravity Online (Remote VM — `/opt/antigravity` or `~/.gemini/.skills-sync-manifest.json` present):** `$HOME/.gemini/skills/eng-studio/` (and if the `save_skill` / `update_skill` tool is available for cloud account persistence, register `eng-studio` with it as well).
+   - **Local workstation (Windows / macOS / Linux — App, CLI, IDE):** `$HOME/.gemini/config/skills/eng-studio/` (always create the directory; do not fall back to `~/.gemini/skills/`).
+3. Never install into `./.agents/`, `./.antigravity/`, or `./.gemini/`.
+4. Detect the host OS:
    - **Linux / macOS / Cloud VM:** execute **Branch A** (`agents/base.md` + `agents/section6.linux.md`).
    - **Windows:** execute **Branch B** (`agents/base.md` + `agents/section6.windows.md`) using explicit UTF-8 without BOM (`System.Text.UTF8Encoding($false)` — never unencoded `Get-Content` in PowerShell 5.1).
-3. Back up any existing `<AGY_ROOT>/AGENTS.md` before replacing it.
-4. Copy `skills/eng-studio/` (including `SKILL.md`, `references/`, and `templates/`) to `<AGY_ROOT>/skills/eng-studio/`.
-5. Run the verification check below and confirm all files exist, have clean UTF-8 encoding, and contain the expected Section 6 header.
+5. Run the verification check below and confirm all files exist, have clean UTF-8 encoding, no duplicate `~/.gemini/config/AGENTS.md` remains, and `## 6.` matches the host OS.
 
 ---
 
@@ -96,24 +128,29 @@ If you are an AI agent executing this file:
 
 **Linux / macOS / Cloud VM:**
 ```bash
-AGY_ROOT="$HOME/.gemini"
-if [ -d "$HOME/.gemini/config" ]; then AGY_ROOT="$HOME/.gemini/config"; fi
-ls -la "$AGY_ROOT/AGENTS.md" "$AGY_ROOT/skills/eng-studio/SKILL.md" \
-  "$AGY_ROOT/skills/eng-studio/references/cli_recipes.md" \
-  "$AGY_ROOT/skills/eng-studio/templates/report.tex" && \
-grep -n "^## 6\." "$AGY_ROOT/AGENTS.md"
+if [ -d /opt/antigravity ] || [ -f "$HOME/.gemini/.skills-sync-manifest.json" ]; then
+  SKILLS_DIR="$HOME/.gemini/skills"
+else
+  SKILLS_DIR="$HOME/.gemini/config/skills"
+fi
+ls -la "$HOME/.gemini/AGENTS.md" "$SKILLS_DIR/eng-studio/SKILL.md" \
+  "$SKILLS_DIR/eng-studio/references/cli_recipes.md" \
+  "$SKILLS_DIR/eng-studio/templates/report.tex" && \
+grep -n "^## 6\." "$HOME/.gemini/AGENTS.md" && \
+test ! -f "$HOME/.gemini/config/AGENTS.md" && echo "OK: no duplicate config/AGENTS.md"
 ```
 
 **Windows (PowerShell):**
 ```powershell
-$agyRoot = if (Test-Path "$HOME\.gemini\config") { "$HOME\.gemini\config" } else { "$HOME\.gemini" }
-Get-Item "$agyRoot\AGENTS.md", "$agyRoot\skills\eng-studio\SKILL.md", `
-  "$agyRoot\skills\eng-studio\references\cli_recipes.md", `
-  "$agyRoot\skills\eng-studio\templates\report.tex"
-Select-String -Path "$agyRoot\AGENTS.md" -Pattern "^## 6\."
+$skillsDir = "$HOME\.gemini\config\skills"
+Get-Item "$HOME\.gemini\AGENTS.md", "$skillsDir\eng-studio\SKILL.md", `
+  "$skillsDir\eng-studio\references\cli_recipes.md", `
+  "$skillsDir\eng-studio\templates\report.tex"
+Select-String -Path "$HOME\.gemini\AGENTS.md" -Pattern "^## 6\."
+if (Test-Path "$HOME\.gemini\config\AGENTS.md") { Write-Warning "Duplicate $HOME\.gemini\config\AGENTS.md found" }
 ```
 
-Expected result: all 4 files exist under `$AGY_ROOT` and `## 6.` matches your host OS.
+Expected result: all 4 files exist at the canonical paths, `## 6.` matches your host OS, and no duplicate `config/AGENTS.md` is present.
 
 ---
 
@@ -125,15 +162,12 @@ Re-run **Branch A** (Linux/macOS/VM) or **Branch B** (Windows). Your previous `A
 
 **Linux / macOS / VM:**
 ```bash
-AGY_ROOT="$HOME/.gemini"
-if [ -d "$HOME/.gemini/config" ]; then AGY_ROOT="$HOME/.gemini/config"; fi
-rm -f "$AGY_ROOT/AGENTS.md"
-rm -rf "$AGY_ROOT/skills/eng-studio"
+rm -f "$HOME/.gemini/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
+rm -rf "$HOME/.gemini/config/skills/eng-studio" "$HOME/.gemini/skills/eng-studio"
 ```
 
 **Windows (PowerShell):**
 ```powershell
-$agyRoot = if (Test-Path "$HOME\.gemini\config") { "$HOME\.gemini\config" } else { "$HOME\.gemini" }
-Remove-Item "$agyRoot\AGENTS.md" -Force -ErrorAction SilentlyContinue
-Remove-Item "$agyRoot\skills\eng-studio" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "$HOME\.gemini\AGENTS.md", "$HOME\.gemini\config\AGENTS.md" -Force -ErrorAction SilentlyContinue
+Remove-Item "$HOME\.gemini\config\skills\eng-studio", "$HOME\.gemini\skills\eng-studio" -Recurse -Force -ErrorAction SilentlyContinue
 ```
